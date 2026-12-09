@@ -128,9 +128,19 @@ const TableCheckout = ({ api, tableNumber, table, onClose, onChanged }) => {
   const [rdChildren, setRdChildren] = useState(0);
   const [savingRodizio, setSavingRodizio] = useState(false);
 
-  // Catálogo + métodos de pagamento + config do rodízio — uma vez, no arranque.
+  // Métodos de pagamento (Vendus): carregados ao abrir uma mesa enquanto a
+  // lista estiver vazia. O POS fica montado o dia todo — se a Vendus falhasse
+  // só no arranque, o "Dinheiro"/"Multibanco" sumiam até recarregar a página.
   useEffect(() => {
-    api.paymentMethods().then((r) => setMethods(r.data)).catch(() => {});
+    if (tableNumber == null || methods.length > 0) return;
+    api.paymentMethods()
+      .then((r) => setMethods(r.data || []))
+      .catch((e) => toast.error(detalheErro(e, 'Erro ao carregar os métodos de pagamento')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tableNumber]);
+
+  // Catálogo + config do rodízio — uma vez, no arranque.
+  useEffect(() => {
     productsAPI.list().then((r) => setProducts(r.data)).catch(() => {});
     categoriesAPI.list().then((r) => setCategories(r.data)).catch(() => {});
     // Endpoint público (sem JWT) — o endpoint admin de rodízio exige login
